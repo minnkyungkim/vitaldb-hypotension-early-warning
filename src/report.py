@@ -47,17 +47,17 @@ def med(v):
 
 
 by = []
-for name, g in [("전체", ac), ("사건 없음", ac[~ac.event_any]), ("사건 있음", ac[ac.event_any])]:
+for name, g in [("All", ac), ("No events", ac[~ac.event_any]), ("With events", ac[ac.event_any])]:
     by.append([name, len(g), med(g.age), med(g.op_min), med(g.median_map)])
 b = tab(
     pd.DataFrame(
-        by, columns=["구분", "수술 수", "연령 (세)", "수술 시간 (분)", "수술별 MAP 중앙값 (mmHg)"]
+        by, columns=["Group", "Operations", "Age (years)", "Duration (min)", "Median MAP per operation (mmHg)"]
     )
 )
 v = tab(
     summary.reset_index()[
         ["signal", "observed", "empty", "invalid", "filled", "valid_pct"]
-    ].set_axis(["신호", "원관측 유효", "빈 구간", "범위 밖", "보충", "최종 유효율 (%)"], axis=1)
+    ].set_axis(["Signal", "Valid raw bins", "Empty bins", "Out of range", "Filled", "Final valid (%)"], axis=1)
 )
 cases = tab(
     c[
@@ -75,14 +75,14 @@ cases = tab(
     .assign(op_sec=c.op_sec / 60, map_coverage=c.map_coverage * 100)
     .set_axis(
         [
-            "수술 ID",
-            "시간 (분)",
+            "Case ID",
+            "Time (min)",
             "MAP (%)",
-            "전체 사건",
-            "주 분석",
-            "무보충 사건",
-            "예측 시점",
-            "양성",
+            "All events",
+            "Primary",
+            "Events without filling",
+            "Prediction times",
+            "Positive",
         ],
         axis=1,
     )

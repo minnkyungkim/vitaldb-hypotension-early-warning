@@ -1,79 +1,80 @@
-# VitalDB | 수술 중 저혈압을 2–5분 전에 감지할 수 있을까?
+# Early warning of intraoperative hypotension with VitalDB
 
-**Intraoperative hypotension early warning with discrete-time survival and adaptive frailty**
-김민경 · Minnkyung Kim | 통계학 · 의료 시계열 분석 | 후향적 연구
+**Minnkyung Kim**
 
-[시험 계획](docs/FINAL_PROTOCOL.md) · [상세 결과](docs/RESULTS.md) · [27개 설정 비교](reference/metrics.csv) · [신뢰구간](reference/intervals.csv) · [재현 방법](#재현-방법)
+A retrospective study of discrete-time survival models and adaptive frailty
 
-비슷한 혈압을 보이는 환자라도 수술 중 저혈압을 겪은 이력이 다르다. 이 이력으로 환자별 위험을 갱신하면, 의료진이 대응할 시간을 확보할 수 있는 **발생 2–5분 전 경보**가 늘어날까?
+[Study protocol](docs/FINAL_PROTOCOL.md) · [Full results](docs/RESULTS.md) · [All 27 settings](reference/metrics.csv) · [Confidence intervals](reference/intervals.csv) · [Reproduction](#reproduction)
 
-**최종 내부 시험에서 적시 감지율 개선을 확인하지 못했다.** 환자별 위험을 갱신한 모형은 기존 이산시간 생존모형에 비해 오경보가 113건 적었다. 그러나 저혈압 사건 579건 중 적시에 감지한 사건이 7건 줄고, 경보가 전혀 없었던 사건이 60건 늘었다.
+Two patients with similar blood pressure can have different histories of hypotension during surgery. Does updating each patient's risk as observations accumulate help an alert arrive **2–5 minutes before onset**?
 
-## 최종 시험 결과
+**The internal test did not establish an improvement in timely detection.** At thresholds fixed before testing, adaptive frailty produced 113 fewer false alerts than the discrete-time survival model. It also detected seven fewer events on time and missed 60 more events.
 
-### 주 분석 · 개발 단계에서 정한 임계값 유지
+## Internal test results
 
-| 5분 누적위험 모형 | 적시 | 지연 | 미탐지 | 적시율 | 미탐지율 | 오경보 | 오경보/시간 |
+### Primary analysis with fixed thresholds
+
+| Five-minute risk model | Timely | Late | Missed | Timely rate | Miss rate | False alerts | False alerts/h |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 이산시간 생존모형 (DT_any) | 124 | 310 | 145 | 21.42% | 25.04% | 666 | 0.584 |
-| Adaptive Frailty (Adaptive_any) | 117 | 257 | 205 | 20.21% | 35.41% | 553 | 0.485 |
+| Discrete-time survival (DT_any) | 124 | 310 | 145 | 21.42% | 25.04% | 666 | 0.584 |
+| Adaptive frailty (Adaptive_any) | 117 | 257 | 205 | 20.21% | 35.41% | 553 | 0.485 |
 
-적시율 차이(Adaptive − DT)는 **−1.21%p**였다(95% 신뢰구간 −4.60~+2.00%p). [같은 사건을 두 모형이 어떻게 분류했는지](reference/transition.csv) 대조하면 기존 지연·미탐지 34건이 적시로 바뀌었고, 기존 적시 41건이 지연·미탐지로 바뀌었다. 환자 단위로 짝지어 2,000회 부트스트랩을 수행했다.
+The difference in timely detection was **−1.21 percentage points** (adaptive minus standard survival, 95% CI −4.60 to +2.00). I paired the models' predictions for [each of the same 579 events](reference/transition.csv). Updating brought 34 events into the timely window, but 41 previously timely events became late or missed. Confidence intervals use 2,000 paired patient-level bootstrap samples.
 
-### 보조 분석 · 시간당 오경보 0.5건으로 맞춘 비교
+### Secondary analysis at 0.5 false alerts per hour
 
-기존 생존모형이 시험군에서 목표 오경보율을 초과했다. 경보 부담 차이를 고려하기 위해 각 모형의 시험 성능 곡선에서 0.5건/시간을 처음 통과하는 두 점 사이를 보간했다.
+The standard model exceeded the target false alert rate on the test set. To compare models at the same burden, I interpolated between the two neighboring points at the first crossing of 0.5 false alerts/h on each test curve.
 
-| 모형 | 적시율 | 미탐지율 |
+| Model | Timely rate | Miss rate |
 |---|---:|---:|
-| MAP 임계값 | 17.00% | 42.56% |
-| Logistic Regression | 16.41% | 44.04% |
+| MAP threshold | 17.00% | 42.56% |
+| Logistic regression | 16.41% | 44.04% |
 | XGBoost | 19.00% | 31.43% |
-| Multi-horizon XGBoost (가중치 0.75) | 17.62% | 53.20% |
-| 이산시간 생존모형 | 18.86% | 29.33% |
-| Adaptive Frailty | 20.73% | 34.37% |
-| 수술 전 정보 추가 | 20.73% | 34.54% |
-| 시간 보정 프레일티 | 21.93% | 34.72% |
-| 시간가변 계수 프레일티 | 21.24% | 34.54% |
+| Multi-horizon XGBoost (weight 0.75) | 17.62% | 53.20% |
+| Discrete-time survival | 18.86% | 29.33% |
+| Adaptive frailty | 20.73% | 34.37% |
+| Adaptive frailty with preoperative data | 20.73% | 34.54% |
+| Time-adjusted frailty | 21.93% | 34.72% |
+| Time-varying coefficient frailty | 21.24% | 34.54% |
 
-Adaptive Frailty의 적시율 차이는 +1.86%p(95% 신뢰구간 −1.76~+4.53%p), 미탐지율 차이는 +5.04%p(+0.92~+9.04%p)였다. 보간값은 동일 부담에서의 비교용 추정치다. 시험 자료로 운용 임계값을 다시 정하거나 주 모형을 바꾸지 않았다.
+Compared with standard survival, adaptive frailty changed the timely rate by +1.86 percentage points (95% CI −1.76 to +4.53) and the miss rate by +5.04 points (+0.92 to +9.04). These descriptive estimates did not determine a new alert threshold or change the primary model.
 
-## 연구 과정과 기여
+## Research process and contributions
 
-연구 질문과 사건 정의, 모형 비교 기준을 설계하고, AI 코딩 도구를 활용해 데이터 처리부터 경보 재생과 검산까지 구현했다.
+I designed the research question, event rules and evaluation protocol. I used AI coding assistance to implement the pipeline and checked alert timing independently by replaying the signals in chronological order.
 
-| 단계 | 분석과 판단 | 핵심 코드 |
+| Stage | Research decision | Implementation |
 |---|---|---|
-| 01 · 파일럿 | 학습군 50건으로 결측, 일시적 하강, 회복 후 재발을 살펴보고 사건 탐지 규칙을 정했다. | [신호·사건 처리](src/analyze.py) |
-| 02 · 학습 확대 | 학습 후보 2,191건에서 동맥압·심박수·맥압의 현재값과 최근 1·3·5분 특성 80개를 만들었다. 5분 내 발생과 2–5분 내 발생을 구분했다. | [특성](src/baseline.py) · [학습](src/train_expanded.py) |
-| 03 · 예측 시간 | 5분 위험에서 가중한 2분 위험을 차감한 점수와, 30초 간격의 조건부 위험을 누적한 생존모형을 비교했다. 정확히 120초 전인 경보를 적시에 포함하도록 내부 구간을 세분했다. | [다중 시점](src/mh_eval.py) · [생존분석](src/survival_fit.py) |
-| 04 · 환자별 갱신 | 환자 단위 5겹 교차 적합으로 기저위험을 추정했다. 공유 로그정규 프레일티와 절편 보정을 추가하고, 수술마다 초기화한 사후분포를 결과가 확인된 과거 기록으로 갱신했다. | [교차 적합](src/frailty_oof.py) · [프레일티](src/frailty_fit.py) |
-| 05 · 이질성 분석 | 나이, 성별, BMI, ASA 등급, 응급 여부, 고혈압·당뇨 병력을 추가하자 학습군 프레일티 분산은 0.417에서 0.388로 약 6.8% 감소했다. 수술 경과 시간별 효과도 살폈다. | [수술 전 정보](src/preop_fit.py) · [시간 효과](src/time_fit.py) |
-| 06 · 가설 검증 | 개발군에서 동일 오경보 부담의 적시율이 21.76%에서 25.04%로 상승해 두 모형을 주 비교로 정했다. 시험 신호를 받기 전에 계획과 임계값을 고정했다. | [계획](docs/FINAL_PROTOCOL.md) · [평가](src/final_eval.py) · [독립 검산](tests/test_final.py) |
+| Pilot | Inspected 50 training operations to distinguish transient dips, persistent hypotension and recurrence after recovery. | [Signal processing and events](src/analyze.py) |
+| Baselines | Screened 2,191 training operations. Built 80 features from current values and 1-, 3- and 5-minute histories of mean, systolic, diastolic and pulse pressure and heart rate. Compared any onset within five minutes with onset at 2–5 minutes. | [Features](src/baseline.py), [training](src/train_expanded.py) |
+| Timing | Compared a weighted subtraction of two-minute risk from five-minute risk with cumulative risk from discrete hazards. An internal split preserves the inclusive 120-second boundary on the two-second grid. | [Multi-horizon scores](src/mh_eval.py), [survival](src/survival_fit.py) |
+| Individual risk | Estimated hazard offsets by five-fold cross-fitting grouped by patient. Added intercept calibration and shared lognormal frailty. Reset the posterior at each operation and updated it only after outcomes became observable. | [Cross-fitting](src/frailty_oof.py), [frailty](src/frailty_fit.py) |
+| Heterogeneity | Adding age, sex, BMI, ASA class, emergency status, hypertension and diabetes reduced training frailty variance from 0.417 to 0.388 (6.8%). I also tested whether effects varied with elapsed time. | [Preoperative variables](src/preop_fit.py), [time effects](src/time_fit.py) |
+| Holdout | At equal false alert rates, timely detection rose from 21.76% to 25.04% on development validation. I chose this comparison and froze the plan and thresholds before retrieving test signals. | [Protocol](docs/FINAL_PROTOCOL.md), [evaluation](src/final_eval.py), [independent replay](tests/test_final.py) |
 
-## 데이터와 평가 단위
+## Cohort and endpoints
 
-[VitalDB](https://vitaldb.net/dataset/)의 성인 전신마취 수술 중 수술 시간과 동맥압 트랙이 있는 사례를 환자 단위로 분리했다(시드 20261228). 50건 파일럿은 학습군에 포함된다.
+The study includes adult operations under general anesthesia with valid operative times and an arterial MAP track in [VitalDB](https://vitaldb.net/dataset/). The split used unique patients and seed 20261228. The pilot is part of training.
 
-| 역할 | 분할 이름 | 후보 수술 | 분석 수술 | 분석 환자 | 주 사건 |
+| Purpose | Split | Candidate operations | Eligible operations | Patients analyzed | Primary events |
 |---|---|---:|---:|---:|---:|
-| 모형 학습 | train | 2,191 | 2,072 | 2,004 | 2,375 |
-| 임계값 선택 | threshold | 368 | 348 | 334 | 332 |
-| 모형 개발 검증 | tune | 538 | 513 | 503 | 579 |
-| 최종 내부 시험 | test | 557 | 521 | 492 | 579 |
+| Training | train | 2,191 | 2,072 | 2,004 | 2,375 |
+| Threshold selection | threshold | 368 | 348 | 334 | 332 |
+| Development validation | tune | 538 | 513 | 503 | 579 |
+| Internal test | test | 557 | 521 | 492 | 579 |
 
-시험군에서 유효 평균동맥압(MAP)이 없는 수술 35건과 판단 시점이 없는 수술 1건을 제외했다. 분석 시간은 1,139.58시간이다. 개발군과 시험군의 사건 수는 우연히 같으며 환자는 겹치지 않는다.
+Of 557 test operations, 35 lacked usable mean arterial pressure (MAP) and one lacked eligible prediction times. The test set contributed 1,139.58 hours. Development and test sets happened to contain the same number of primary events. They shared no patients.
 
-- **사건** — 2초 간격으로 정렬한 MAP이 65 mmHg 미만으로 60초 지속되면 첫 저혈압 시점을 발생 시각으로 정했다. 60초간 회복 후 새 사건을 허용했다. 연속 관찰 시작 600초 이후부터 종료 360초 전까지 발생한 사건을 주 평가에 사용했다.
-- **경보** — 30초마다 판단하고 동일 연속 구간에서 300초간 재경보를 억제했다. 환자별 갱신에는 시작 후 360초 이상 지나 결과를 확인한 비중첩 기록만 사용했다.
-- **사건별 평가** — 다음 사건에 연결된 첫 경보가 120–300초 전이면 적시, 0초 초과 120초 미만이면 지연, 직전 5분간 경보가 없으면 미탐지다. 세 비율의 합은 100%다.
-- **오경보 부담** — 5분 내 다음 사건이 없는 경보 수를 유효 관찰시간으로 나눴다. 경보 연결에는 경계 사건도 포함하며 사건이 없는 수술도 관찰시간에 기여한다.
+- **Event.** MAP below 65 mmHg for 60 consecutive seconds on a two-second grid. Onset is the first low bin. A new event requires 60 seconds of recovery. Primary events start at least 600 seconds after the beginning and 360 seconds before the end of a continuous segment.
+- **Alert.** Evaluate every 30 seconds. Suppress repeat alerts for 300 seconds within the same segment. Only nonoverlapping windows that began at least 360 seconds earlier can update frailty.
+- **Outcome.** Link alerts to the next event. The first linked alert is timely at 120–300 seconds before onset and late at more than zero but under 120 seconds. An event with no alert in the preceding five minutes is missed. These three proportions sum to 100%.
+- **Burden.** Divide alerts without an event in the next five minutes by eligible observation hours. Boundary events count for alert linkage. Operations without events contribute observation time.
 
-## 재현 방법
+## Reproduction
 
-### 1. 실행 환경과 오프라인 테스트
+### Environment and offline checks
 
-macOS 또는 Linux에서 Python 3.12, POSIX 셸과 병렬 다운로드를 지원하는 curl을 사용한다. 원 분석 환경은 Python 3.12.16이다. macOS에서 XGBoost가 OpenMP 라이브러리를 찾지 못하면 libomp 설치를 확인한다. 아래 명령은 저장소 최상위에서 실행한다.
+Use Python 3.12 on macOS or Linux, a POSIX shell and curl with parallel download support. The original environment used Python 3.12.16. If XGBoost cannot load OpenMP on macOS, check your libomp installation. Run these commands from the repository root.
 
 ```sh
 python3.12 -m venv .venv
@@ -81,11 +82,11 @@ python3.12 -m venv .venv
 sh run.sh test
 ```
 
-데이터가 없는 환경에서는 31개 검사가 실행되고 26개 통합 검사는 건너뛴다. [집계 검산](tests/test_reference.py)은 사건 수와 비율, 임계값, 사건 전환표, 두 모형 간 차이를 확인한다. 원자료 없이 신뢰구간 자체를 재추정할 수는 없다.
+With no local data, 31 tests run and 26 integration tests skip. [Aggregate checks](tests/test_reference.py) verify counts, proportions, thresholds, event transitions and paired estimates. Recomputing bootstrap intervals requires local data.
 
-### 2. 원자료부터 실행
+### Rebuild from source data
 
-[VitalDB 공개 데이터](https://vitaldb.net/dataset/)의 이용 조건을 확인한 뒤 실행한다. 단계별 명령은 필요한 파일을 VitalDB API에서 직접 내려받는다. 비공개 저장 경로를 지정하면 모든 단계에서 같은 경로를 사용한다.
+Review the [VitalDB dataset terms](https://vitaldb.net/dataset/) before downloading. The scripts retrieve the required tracks from the VitalDB API. Use the same private working directory throughout.
 
 ```sh
 export VITALDB_WORK="$HOME/vitaldb-private"
@@ -94,46 +95,47 @@ sh run.sh develop
 sh run.sh holdout
 ```
 
-처음부터 연속 실행할 때는 위 세 명령 대신 `sh run.sh all`을 사용한다. 경로를 생략하면 저장소의 **상위 디렉터리 아래** 별도 폴더 `vitaldb-private/`를 만든다. Python 실행 파일을 바꾸려면 환경변수 `PYTHON`에 절대 경로를 지정한다.
+Alternatively, run `sh run.sh all` once. By default the working directory is `vitaldb-private/` beside the checkout. To override the Python interpreter, set `PYTHON` to its absolute path.
 
-| 단계 | 작업 | 로컬 확인 경로 (작업 폴더 기준) |
+| Stage | Tasks | Local outputs relative to the working directory |
 |---|---|---|
-| pilot | 메타데이터, 환자별 분할, 50건 EDA 및 기준 모형 | `results/EDA.html`, `results/baseline/comparison.html` |
-| develop | 시험군을 제외한 신호 처리, 학습, 임계값 선택, 개발 검증과 고정 | `results/time_effects/metrics.csv`, `results/final/lock.sha256` |
-| holdout | 고정 상태 확인, 시험 신호 수집, 추론, 경보 재생, 부트스트랩과 전체 테스트 | `results/final/comparison.html`, `results/final/metrics.csv` |
+| pilot | Metadata, patient splits, pilot EDA and baselines | `results/EDA.html`, `results/baseline/comparison.html` |
+| develop | Training, threshold selection, development evaluation and freeze | `results/time_effects/metrics.csv`, `results/final/lock.sha256` |
+| holdout | Integrity checks, test inference, replay, bootstrap and tests | `results/final/comparison.html`, `results/final/metrics.csv` |
 
-[고정 절차](src/freeze.py)는 개발 결과의 임계값 27개가 [원 실험 값](reference/locked.csv)과 모두 일치해야 로컬 체크섬을 기록한다. 시험 단계에서는 체크섬과 개발군 예측의 일치 여부를 확인한다. 체크섬은 이번 실행에서 고정한 파일의 변경을 감지한다. 기존 비공개 모델 파일의 체크섬과 대조하는 절차는 포함하지 않는다.
+The [freeze step](src/freeze.py) requires all 27 development thresholds to match the [original settings](reference/locked.csv). The holdout stage checks local file integrity and development prediction parity. Checksums detect changes after the local freeze. The original private model files are excluded.
 
-원자료 버전, 수치 라이브러리 또는 하드웨어 차이로 엄격한 검사가 실패하면 분할 수와 의존성 버전, 개발 결과부터 확인한다. 시험군 결과를 보고 임계값을 수정하지 않는다. 이미 분석한 시험군은 후속 모형의 독립 검증에 재사용할 수 없다.
+If a strict check fails, inspect cohort counts, dependency versions and development outputs. Data releases, numerical libraries and hardware can affect reproducibility. Do not tune thresholds on test outcomes. Future model changes require a new independent evaluation cohort.
 
-### 3. 결과 대조
+### Compare aggregate results
 
 ```sh
-# 위에서 VITALDB_WORK를 지정한 경우
+# Use the VITALDB_WORK value set above.
 for name in locked metrics intervals transition; do
   diff -q "reference/$name.csv" "$VITALDB_WORK/results/final/$name.csv"
 done
 ```
 
-동일한 파일이면 출력이 없다. `metrics.csv`의 fixed는 고정 임계값, matched는 보간한 결과다. TES와 miss_rate는 0–1 비율이고 FPH는 시간당 오경보 건수다. matched의 소수점 사건 수는 보간으로 산출한 기대 건수다. `intervals.csv`에서 reference가 비어 있으면 개별 모형의 지표, 채워져 있으면 model에서 reference를 뺀 차이다.
+Identical files produce no output. In `metrics.csv`, fixed denotes frozen thresholds and matched denotes interpolation. TES and miss_rate are proportions. FPH is false alerts per hour. Fractional counts are interpolated expectations. In `intervals.csv`, a blank reference denotes an individual model estimate. Otherwise the estimate is model minus reference.
 
-## 저장소와 데이터 보호
+## Repository and privacy
 
-- [src/](src/)에는 전처리, 학습, 평가, 로컬 보고서 생성 코드가 있다. [run.sh](run.sh)가 실행 순서를 관리한다.
-- [tests/](tests/)에는 합성 신호 경계 조건, 분할 중복, 모형 특성 및 사건별 경보 재생 검사가 있다.
-- [docs/](docs/)에는 시험 계획과 결과 해석, [reference/](reference/)에는 집계 지표·구간·전환표·임계값만 있다.
-- 작업 폴더의 **data와 results 전체를 비공개로 유지한다**. 원본 신호, 분할 ID, 특성, 모델, 개별 예측, 사건별 선행시간, 환자별 탐색이 가능한 HTML 및 실행 로그가 포함될 수 있다. 작업 폴더는 버전 관리나 공유 동기화 대상에서 제외한다.
-- [.gitignore](.gitignore)는 지정한 파일만 허용한다. 새 소스를 추가할 때는 공개할 파일을 검토하고 목록을 갱신한다. 강제 추가를 피하고 커밋 전 `git diff --cached --name-only`와 `git diff --cached`를 확인한다.
+- [src/](src/) contains preprocessing, training, evaluation and local report generators. [run.sh](run.sh) defines execution order.
+- [tests/](tests/) covers synthetic edge cases, split isolation, model behavior and independent replay.
+- [docs/](docs/) records the plan and interpretation. [reference/](reference/) contains only aggregate metrics, intervals, event transitions and thresholds.
+- **Keep the entire working directory private.** It can contain raw signals, identifiers, features, models, individual predictions, lead times, interactive HTML with patient traces and logs. Keep it outside version control and shared sync folders.
+- [.gitignore](.gitignore) explicitly allows selected files. Review new files before extending the list. Avoid forced additions and inspect both `git diff --cached --name-only` and `git diff --cached` before committing.
 
-## 한계와 후속 질문
+## Limitations and next steps
 
-단일 기관의 후향적 내부 검증이며 관찰이 충분한 구간을 선별했다. 수술 중 치료 개입과 측정 환경의 영향을 구분하기 어렵다. 절편 보정과 프레일티 갱신이 함께 적용되므로 주 비교만으로 갱신 자체의 효과를 분리할 수 없다. 신뢰구간에는 재학습 변동이 포함되지 않는다.
+This single-center retrospective analysis requires sufficiently observable segments. Treatment and measurement conditions may influence results. The main comparison includes intercept calibration as well as frailty updating, so it cannot isolate the contribution of updating alone. Intervals exclude retraining variability.
 
-후속 연구에서는 오경보와 미탐지의 허용 범위를 함께 정하고, 다른 기관이나 시기의 독립 자료에서 경보가 늦어지거나 사라지는 조건을 검증할 계획이다. 이 코드는 연구용이며 임상 경보 시스템으로 검증되지 않았다.
+A future study should define acceptable limits for both false alerts and missed events in advance, then examine late or absent alerts in another institution or time period. This research code has not been validated for clinical use.
 
-## 데이터 출처
+## Data attribution
 
 Lee HC et al. [VitalDB, a high-fidelity multi-parameter vital signs database in surgical patients](https://doi.org/10.1038/s41597-022-01411-5). *Scientific Data*, 2022.
-[VitalDB Open Dataset](https://vitaldb.net/dataset/) · [변수 설명](https://vitaldb.net/docs/?documentId=OpenDataset%2FOverview.md) · [Lee H, Jung C (2022). PhysioNet VitalDB 1.0.0](https://physionet.org/content/vitaldb/1.0.0/)
 
-공개 원자료를 2초 단위로 정렬하고 사건 정의, 파생 변수 계산, 모형 학습 및 성능 집계를 수행했다. 이 저장소에는 원자료를 재배포하지 않는다.
+[VitalDB Open Dataset](https://vitaldb.net/dataset/) · [Variable definitions](https://vitaldb.net/docs/?documentId=OpenDataset%2FOverview.md) · [Lee H, Jung C (2022). PhysioNet VitalDB 1.0.0](https://physionet.org/content/vitaldb/1.0.0/)
+
+The analysis aligned signals to a two-second grid, defined events, derived features, fitted models and aggregated results. This repository does not redistribute source records.

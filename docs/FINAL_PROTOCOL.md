@@ -1,9 +1,31 @@
-# 최종 시험 계획 v1
+# Final internal test protocol, version 1
 
-개발 검증 종료 후 시험 신호 다운로드 전에 고정한 내부 계획이다. 초기 연구계획의 수술 전 정보 추가 질문은 부차 비교로 유지한다. 개발 자료에서 5분 생존모형에 환자별 갱신을 더한 경우 적시율이 21.76%에서 25.04%로 증가했고 미탐지율은 28.15%에서 29.36%로 변했다(동일 0.5건/h). 이 근거로 다음 한 가지 주 비교를 선택했다.
+This English translation records the internal plan fixed after development validation and before downloading test signals. The plan was not publicly preregistered. The original question about the added value of preoperative information became secondary.
 
-- 주 가설은 수술 중 과거 관측으로 프레일티를 갱신하는 Adaptive_any의 사건별 적시율이 같은 생체신호를 사용한 DT_any보다 높다는 것이다. 두 모형 모두 5분 누적위험을 쓴다. 프레일티 단계에는 절편과 분포 보정도 포함된다.
-- 1차 분석은 임계값 선택군에서 시간당 오경보 0.5건 이하를 목표로 이미 정한 기준으로만 수행한다. reference/locked.csv의 27개 설정을 그대로 사용한다. 시험군으로 재학습, 조정, 모형 재선택을 하지 않는다. 주 효과는 Adaptive_any − DT_any의 적시율 차이이다. 환자 단위 짝지은 2,000회 복원추출(시드 20261228) 양측 95% 백분위 구간의 하한이 0을 넘을 때만 적시율 향상을 지지한다. 제안 모형의 실제 오경보가 0.5건/h 또는 대조군보다 0.05건/h 높은 수준을 초과하면 예산 내 우월성을 주장하지 않는다.
-- 미탐지율과 실제 시간당 오경보를 주요 부 지표로 함께 보고한다. 비열등성 한계는 설정하지 않는다. 비교군 전체의 성능, 고정 기준 사건 전환표, 수술 전 정보 및 시간 효과의 추가 가치도 탐색한다. 동일 오경보 비교는 앞선 방식대로 각 시험 성능 곡선에서 0.5건/h에 처음 도달하는 두 지점을 보간하고 매 재표집에서 다시 보간하는 기술적 부 분석이다. 이 값을 실제 적용 기준으로 채택하지 않는다.
-- 기존 환자별 분할 중 test 557건 전부에 같은 전처리를 적용한다. 평가 시점이 없는 수술은 제외하고 사유를 공개한다. 기존 주 사건 정의, 30초 판단 간격, 연속 신호 내 300초 경보 억제를 유지한다. 첫 경보가 120~300초 전이면 적시, 0초 초과 120초 미만이면 지연, 없으면 미탐지다. 오경보는 5분 내 다음 사건이 없는 경보이며 경계 사건도 연결한다. 사건이 없는 수술도 경보 부담에 포함한다. 360초 이전에 시작한 비중첩 기록만 사후분포 갱신에 사용한다. 수술마다 초기화한다.
-- 같은 기관 공개 자료의 내부 보류 검증이다. 외부 검증과 구분한다. 1개 주 비교 외에는 다중 비교 보정 없는 탐색 결과다.
+At 0.5 false alerts per hour on development validation, adding patient-specific updating to five-minute survival risk increased timely detection from 21.76% to 25.04%. The miss rate rose from 28.15% to 29.36%. These findings motivated one primary comparison.
+
+## Hypothesis and decision rule
+
+The primary hypothesis is that Adaptive_any detects a higher proportion of events 2–5 minutes before onset than DT_any. Both use the same physiological signals and five-minute cumulative risk. The frailty stage includes intercept and distributional calibration in addition to within-operation updating.
+
+Use the [27 frozen settings](../reference/locked.csv) selected on the threshold selection set with a target of at most 0.5 false alerts per hour. No refitting, recalibration or model reselection is allowed on test data.
+
+The primary effect is the difference in event-level timely detection rates, Adaptive_any minus DT_any. Use 2,000 paired bootstrap samples of patients with replacement, seed 20261228, and a two-sided 95% percentile interval. The lower confidence bound must exceed zero to support improvement. Do not claim superiority within budget if the adaptive model exceeds 0.5 false alerts per hour or exceeds the comparator rate by more than 0.05 per hour.
+
+## Secondary analyses
+
+Report miss rate and observed false alerts per hour alongside timely detection. No noninferiority margin was specified. Explore all comparators, event transitions at fixed thresholds, the contribution of preoperative variables and elapsed time effects.
+
+For a descriptive comparison at equal burden, interpolate between the two adjacent points at the first crossing of 0.5 false alerts per hour on each test curve. Repeat interpolation in each bootstrap sample. These estimates must not determine a deployment threshold.
+
+## Test population and alert replay
+
+Apply the same preprocessing to all 557 operations assigned to the test split by patient. Exclude operations with no eligible prediction times and document the reasons.
+
+- Retain the primary event definition of MAP below 65 mmHg for at least 60 seconds. The first low bin marks onset. Require at least 600 seconds of continuous observation before onset and 360 seconds afterward.
+- Evaluate every 30 seconds. Suppress repeat alerts for 300 seconds within each continuous segment.
+- The first linked alert is timely at 120–300 seconds before onset, late at more than zero but under 120 seconds, and absent for a missed event.
+- Count an alert as false if the next five minutes contain no event. Include boundary events in linkage and operations without events in the burden denominator.
+- Reset frailty at each operation. Only nonoverlapping observations starting at least 360 seconds before the current prediction time may update the posterior.
+
+This is a retrospective holdout from the same institution. External validation remains necessary. All comparisons beyond the single primary contrast are exploratory, with no multiplicity adjustment for those test-set comparisons.

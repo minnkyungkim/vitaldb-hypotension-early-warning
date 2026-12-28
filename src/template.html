@@ -1,35 +1,35 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VitalDB 수술 중 저혈압 탐색</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VitalDB hypotension pilot</title>
 <style>
 body{font:16px/1.7 -apple-system,BlinkMacSystemFont,sans-serif;background:#f4f7f7;color:#143041;margin:0;word-break:keep-all}main{max-width:1020px;margin:auto;padding:40px 5%}header{color:#096c63;font-weight:700;letter-spacing:.08em}h1{font-size:clamp(26px,4vw,42px);margin:10px 0;line-height:1.3}h2{margin:32px 0 12px;font-size:22px}p{margin:10px 0}section{background:white;padding:20px 24px;margin-top:20px;border-radius:10px}article{display:flex;flex-wrap:wrap;gap:15px 42px}strong{display:block;font-size:32px;color:#06695f;line-height:1.3}small,footer{color:#486271;font-size:14px}select,button{font:inherit;background:white;border:1px solid #91acae;color:#16464d;padding:3px 10px;border-radius:6px;margin:3px;max-width:100%}button{cursor:pointer}button:hover{background:#def3ed}svg{width:100%;display:block}table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap}td,th{padding:8px 12px;border-bottom:1px solid #e1ebec;text-align:right}th{background:#ecf5f3}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}summary{cursor:pointer;font-weight:bold}footer{margin-top:30px}a{color:#007267}#stat{font-weight:600} @media print{section{break-inside:avoid}main{padding:0}body{font-size:13px}}
 </style><main><header>VITALDB　 /　 TRAINING PILOT</header>
-<h1>수술 중 저혈압 사건과 관찰 가능 시간</h1>
-<p>학습군 환자 50명의 수술 50건을 분석했습니다. 아래 수치는 신호 규칙으로 탐지한 결과이며 임상의 판독이나 예측 모델의 성능은 아닙니다.</p>
-<section><article><div><strong>@@n@@ / 50건</strong>저혈압이 있었던 수술</div><div><strong>@@all@@건</strong>전체 탐지 사건</div><div><strong>@@primary@@건</strong>주 분석 사건</div><div><strong>@@pct@@%</strong>MAP 유효 시간 비율</div></article></section>
-<h2>수술별 평균동맥압(MAP) 추세</h2>
-<section><label>수술 ID <select id="cid"></select></label><select id="eid" aria-label="사건 확대"></select><button id="back">전체 구간</button>
-<p id="stat"></p><div id="plot"></div><small>가로축은 수술 시작 후 경과 시간입니다. 붉은 점선은 65 mmHg, 분홍색은 저혈압 사건 구간, 회색은 결측입니다. 확대 시 푸른색은 발생 5~2분 전입니다. 발생 전 영역은 경보 기회이며 실제 예측값은 없습니다.</small>
+<h1>Intraoperative hypotension and observable time</h1>
+<p>This pilot covers 50 operations in 50 training patients. Signal rules identified the events. The counts describe neither clinical adjudication nor model performance.</p>
+<section><article><div><strong>@@n@@ / 50</strong>Operations with hypotension</div><div><strong>@@all@@</strong>Events detected</div><div><strong>@@primary@@</strong>Primary events</div><div><strong>@@pct@@%</strong>Valid MAP coverage</div></article></section>
+<h2>Mean arterial pressure (MAP) by operation</h2>
+<section><label>Case ID <select id="cid"></select></label><select id="eid" aria-label="Zoom to event"></select><button id="back">Full record</button>
+<p id="stat"></p><div id="plot"></div><small>Time starts at surgery onset. The red dashed line marks 65 mmHg. Pink indicates hypotension and gray indicates missing data. The blue area in the zoom view marks the 2–5 minute warning window. It shows an opportunity to alert, without model predictions.</small>
 <p id="det"></p></section>
-<h2>사건이 있는 수술과 없는 수술</h2><div class="scroll">@@summary@@</div>
-<small>중앙값 (사분위 범위). 수술 시간이 길수록 사건을 관찰할 기회도 늘어납니다. 집단 차이로 원인이나 예후를 추론할 수 없습니다.</small>
-<p>사건별 MAP 65 미만 누적 시간은 @@low@@초, 최저 MAP는 @@nadir@@ mmHg였습니다. @@censored@@건은 회복 확인 전에 기록이 끊기거나 끝나 지속시간이 과소 추정될 수 있습니다.</p>
-<p>사건 수 상위 두 수술이 전체 @@all@@건 중 @@top@@건을 차지했습니다. 환자 단위 재표집과 환자별 동일 가중 분석을 함께 사용하는 이유입니다.</p>
-<h2>측정 품질과 결측 민감도</h2><div class="scroll">@@quality@@</div>
-<p>총 수술 시간 @@total@@시간 중 유효 MAP는 @@hours@@시간입니다. 표는 2초 구간 수를 집계합니다. 빈 구간에 직전 값을 최대 4초 유지했습니다. 범위 밖 값은 결측으로 두었습니다. 보충을 생략하면 @@nofill@@건을 탐지합니다.</p>
-<h2>예측 실험에 사용할 수 있는 범위</h2>
-<p>연속 관찰 구간 양끝에 여유를 두면 @@np@@건의 수술에서 @@primary@@건이 남습니다. 평가 시간축은 @@eval@@시간이며, 진행 중인 저혈압과 회복 대기를 제외한 30초 간격 예측 시점 @@win@@개 중 @@pos@@개(@@rate@@%)에서 향후 5분 이내에 새 사건이 시작했습니다.</p>
-<small>사건과 예측 시점은 분모가 다릅니다. 하나의 사건에 여러 양성 시점이 생길 수 있고, 경계 사건도 일부 시점의 라벨에 기여합니다.</small>
-<section><details><summary>50건 전체 분석표 펼치기</summary><div class="scroll">@@cases@@</div></details></section>
-<footer>서울대학교병원 <a href="https://physionet.org/content/vitaldb/1.0.0/">VitalDB</a> 공개자료, Lee et al. (2022), CC BY 4.0. 연구용 가공본. 본 화면에 비식별 MAP 시계열이 내장되어 있습니다.</footer>
+<h2>Operations with and without events</h2><div class="scroll">@@summary@@</div>
+<small>Values are medians (interquartile ranges). Longer operations allow more time to observe events. Group differences do not establish causes or prognosis.</small>
+<p>Time below 65 mmHg per event was @@low@@ s and the MAP nadir was @@nadir@@ mmHg. For @@censored@@ events, observation ended before recovery could be confirmed, potentially shortening measured durations.</p>
+<p>The two operations with the most events accounted for @@top@@ of @@all@@ events. This motivates patient-level resampling and equal patient weighting.</p>
+<h2>Signal quality and missing data</h2><div class="scroll">@@quality@@</div>
+<p>MAP was valid for @@hours@@ of @@total@@ hours. Counts refer to two-second bins. Empty bins carried the last value forward for up to four seconds. Out-of-range observations remained missing. Without filling, the rules detect @@nofill@@ events.</p>
+<h2>Eligibility for prediction</h2>
+<p>After applying observation margins, @@np@@ operations contributed @@primary@@ events over @@eval@@ hours. Excluding ongoing hypotension and recovery periods left @@win@@ prediction times at 30-second intervals. Of these, @@pos@@ (@@rate@@%) preceded a new event within five minutes.</p>
+<small>One event can label multiple prediction times. Events near observation boundaries can also contribute labels.</small>
+<section><details><summary>Show all 50 operations</summary><div class="scroll">@@cases@@</div></details></section>
+<footer>Seoul National University Hospital <a href="https://physionet.org/content/vitaldb/1.0.0/">VitalDB</a> open data, Lee et al. (2022), CC BY 4.0. This local research report embeds de-identified MAP traces. Keep it private.</footer>
 </main>
 <script>
 const S=@@data@@,E=@@events@@,get=id=>document.getElementById(id),c=get('cid'),e=get('eid');
 for(let id of Object.keys(S))c.add(new Option(id,id));
 function events(){return E.filter(a=>a.caseid==c.value)}
-function reset(){e.length=0;e.add(new Option('전체 수술',''));events().forEach((a,i)=>e.add(new Option('사건 '+(i+1)+' / '+(a.onset/60).toFixed(1)+'분'+(a.primary?' (주 분석)':''),i)));draw()}
+function reset(){e.length=0;e.add(new Option('Full operation',''));events().forEach((a,i)=>e.add(new Option('Events '+(i+1)+' / '+(a.onset/60).toFixed(1)+' min'+(a.primary?' (primary)':''),i)));draw()}
 function draw(){
 let v=S[c.value],es=events(),a=e.value===''?null:es[+e.value],finish=r=>r.end??r.segment_end+2;
 let l=a?Math.max(0,a.onset-420):0,h=a?Math.min(v.length*2,finish(a)+150):v.length*2;
-let x=t=>58+902*(t-l)/(h-l),y=m=>263-(m-20)*1.3,svg='<svg viewBox="0 0 990 308" role="img" aria-label="MAP 추세"><g font-size="15" fill="#526875">';
+let x=t=>58+902*(t-l)/(h-l),y=m=>263-(m-20)*1.3,svg='<svg viewBox="0 0 990 308" role="img" aria-label="MAP trend"><g font-size="15" fill="#526875">';
 function band(b,d,col){let w=x(Math.min(d,h))-x(Math.max(l,b));if(w>0)svg+='<rect x="'+x(Math.max(l,b))+'" width="'+w+'" y="24" height="239" fill="'+col+'"/>'}
 if(a)band(a.onset-300,a.onset-120,'#ceeef4');
 es.forEach(r=>band(r.onset,finish(r),'#ffded7'));
@@ -37,10 +37,10 @@ let start=null,pts='';
 for(let i=Math.ceil(l/2);i<=h/2;i++){let m=v[i-1];if(m==null){if(start===null)start=i;continue}pts+=(start!==null||!pts?'M':'L')+x(2*i).toFixed(2)+' '+y(m).toFixed(1);if(start!==null)band(start*2,2*i,'#ced6dc');start=null}
 if(start!==null)band(start*2,h,'#ced6dc');
 for(let m of [30,65,100,140,180])svg+='<text x="8" y="'+(y(m)+5)+'">'+m+'</text><path stroke="'+(m==65?'#b53821':'#d8e1e5')+'" stroke-dasharray="5 4" d="M58 '+y(m)+'H960"/>';
-for(let i=0;i<=6;i++)svg+='<text text-anchor="middle" x="'+x(l+(h-l)*i/6)+'" y="287">'+((l+(h-l)*i/6)/60).toFixed(1)+'분</text>';
+for(let i=0;i<=6;i++)svg+='<text text-anchor="middle" x="'+x(l+(h-l)*i/6)+'" y="287">'+((l+(h-l)*i/6)/60).toFixed(1)+' min</text>';
 get('plot').innerHTML=svg+'<path stroke="#006d68" fill="none" stroke-width="1.7" d="'+pts+'"/></g></svg>';
-get('stat').textContent='수술 '+(v.length/30).toFixed(1)+'분　 /　 사건 '+es.length+'건　 /　 주 분석 '+es.filter(r=>r.primary).length+'건';
-get('det').textContent=a?'최저 MAP '+a.nadir+' mmHg, 65 미만 누적 '+a.low_seconds+'초. '+(a.censored?'회복 확인 전 관찰 종료. ':'회복 확인. ')+(a.primary?'주 분석 포함.':'관찰 경계로 주 분석 제외.'):'사건을 선택하면 시작 7분 전부터 회복 후까지 확대합니다.';
+get('stat').textContent='Operation '+(v.length/30).toFixed(1)+' min / events '+es.length+' / primary '+es.filter(r=>r.primary).length+' ';
+get('det').textContent=a?'Nadir MAP '+a.nadir+' mmHg, time below 65 '+a.low_seconds+' s. '+(a.censored?'Observation ended before confirmed recovery. ':'Recovery confirmed. ')+(a.primary?'Primary event.':'Excluded from primary analysis at the observation boundary.'):'Select an event to zoom from seven minutes before onset through recovery.';
 }
 c.onchange=reset;e.onchange=draw;get('back').onclick=()=>{e.value='';draw()};reset()
 </script></html>

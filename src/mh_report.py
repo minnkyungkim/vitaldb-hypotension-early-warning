@@ -4,17 +4,17 @@ import pandas as pd
 r = Path("results/multi")
 d = pd.read_csv(r / "metrics.csv")
 labels = [
-    "MAP 임계값",
-    "회귀 · 50건",
-    "XGB · 50건",
-    "회귀 · 5분",
-    "회귀 · 3분류",
-    "XGB · 5분",
-    "XGB · 3분류",
-    "XGB · MAP만 · 5분",
-    "XGB · MAP만 · 3분류",
+    "MAP threshold",
+    "LR (50 cases)",
+    "XGB (50 cases)",
+    "LR (5 min)",
+    "LR (3 classes)",
+    "XGB (5 min)",
+    "XGB (3 classes)",
+    "MAP-only XGB (5 min)",
+    "MAP-only XGB (3 classes)",
     "Multi · 0.75",
-    "Multi · 0.25 (탐색)",
+    "Multi 0.25 (exploratory)",
 ]
 names = dict(zip(d.model.unique(), labels, strict=True))
 body = ""
@@ -24,19 +24,19 @@ for mode in ["match_0.5", "match_0.25", "match_0.75", "fixed"]:
         body += f"""<tr class="{"main" if a.model == "Multi" else ""}"><th>{names[a.model]}</th><td>{a.FPH:.3f}</td><td>{a.TES:.2%}</td><td><div style="background:linear-gradient(to right,#087969 {a.TES:.4%},#d6e0ea {a.TES:.4%} {1 - a.miss_rate:.4%},#da8156 {1 - a.miss_rate:.4%})"></div></td><td>{a.miss_rate:.2%}</td><td>{a.early:.1f}</td><td>{a.late:.1f}</td><td>{a.miss:.1f}</td></tr>"""
     body += "</tbody>"
 (r / "comparison.html").write_text(
-    """<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+    """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>VitalDB | Multi-horizon XGBoost</title><style>body{margin:4% auto;max-width:1050px;padding:0 3%;font:16px/1.65 system-ui;color:#162f47;word-break:keep-all}select{padding:8px;font:inherit;color:inherit}article{padding:15px;background:#eff6f6;border-left:4px solid #087969}section{overflow:auto;margin-top:14px}table{width:100%;border-collapse:collapse;white-space:nowrap;font:14px system-ui;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px 7px;border-bottom:1px solid #dce5ec}th:first-child{text-align:left}thead{background:#162f47;color:white}div{height:15px;min-width:175px}.main{background:#e6f6f2;font-weight:bold}small,b{color:#087969}h1{line-height:1.3}p{font-size:15px}</style>
-<small>VITALDB　/　개발 검증　·　503명　·　513건　·　1,163.77시간</small>
-<h1>적시 감지와 미탐지를 함께 비교한 결과</h1>
-<article>시간당 오경보 0.5건에서 Multi(0.75)는 5분 XGBoost보다 4건 더 적시에 감지하고 96건 더 놓쳤다. 0.25건과 0.75건에서는 적시 감지율도 5분 모델보다 낮았다.</article>
-<p><label>오경보 기준　<select onchange="document.querySelectorAll('tbody').forEach(t=>t.hidden=t.id!==this.value)"><option value="match_0.5">0.50건/h · 주 비교</option><option value="match_0.25">0.25건/h</option><option value="match_0.75">0.75건/h</option><option value="fixed">선택군에서 고정한 임계값</option></select></label></p>
-<b>■ 적시 (120~300초)</b>　<span style="color:#657c98">■ 지연 (120초 미만)</span>　<span style="color:#b95b2d">■ 미탐지 (5분 내 경보 없음)</span>
-<section><table><thead><tr><th>모델</th><th>오경보/h</th><th>적시율 ↑</th><th>주 사건 579건의 구성</th><th>미탐지율 ↓</th><th>적시</th><th>지연</th><th>미탐지</th></tr></thead>"""
+<small>VitalDB development validation, 503 patients, 513 operations, 1,163.77 hours</small>
+<h1>Timely detection and missed events</h1>
+<article>At 0.5 false alerts/h, Multi (0.75) detected four more events on time but missed 96 more than five-minute XGBoost. Its timely rate was lower at 0.25 and 0.75 false alerts/h.</article>
+<p><label>False alert target　<select onchange="document.querySelectorAll('tbody').forEach(t=>t.hidden=t.id!==this.value)"><option value="match_0.5">0.50/h (primary)</option><option value="match_0.25">0.25/h</option><option value="match_0.75">0.75/h</option><option value="fixed">Fixed selection-set thresholds</option></select></label></p>
+<b>■ Timely (120–300 s)</b>　<span style="color:#657c98">■ Late (under 120 s)</span>　<span style="color:#b95b2d">■ Missed (no alert in 5 min)</span>
+<section><table><thead><tr><th>Model</th><th>False alerts/h</th><th>Timely rate ↑</th><th>Outcomes for 579 events</th><th>Miss rate ↓</th><th>Timely</th><th>Late</th><th>Missed</th></tr></thead>"""
     + body
     + """</table></section>
-<p>동일 오경보 비교는 개발 검증군의 두 인접 임계값에서 얻은 결과를 선형 보간한 추정값이다. 고정 임계값 탭은 별도 348건에서 선택한 경보 기준을 그대로 적용한 관측값이다.</p>
-<h2>2분 위험을 얼마나 낮춰 반영할까?</h2>
-<p>5분 위험에서 2분 위험의 75%를 차감하면 임박한 사건의 우선순위가 낮아진다. 학습군 교차검증에서 이 설정은 25% 차감보다 적시 감지가 1건 많았지만 전체 감지는 332건 적었다. 25% 차감은 개발 결과를 본 뒤 추가한 탐색 비교다.</p>
-<p>시간당 0.5건에서 5분 XGBoost 대비 적시율 차이는 +0.69%p(95% 신뢰구간 −3.33~+3.82), 미탐지율 차이는 +16.58%p(+11.37~+22.05)였다. 환자 단위 2,000회 재표집 결과다. 최종 시험군은 사용하지 않았다.</p></html>""",
+<p>Matched rates use linear interpolation between adjacent thresholds on the development curve. The fixed view shows observed results at thresholds selected on 348 separate cases.</p>
+<h2>How much weight should two-minute risk receive?</h2>
+<p>Subtracting 75% of two-minute risk from five-minute risk deprioritizes imminent events. In training cross-validation, this yielded one more timely detection but 332 fewer detections overall than subtracting 25%. The 25% setting was added after reviewing development results.</p>
+<p>At 0.5 false alerts/h, differences versus five-minute XGBoost were +0.69 points for timely detection (95% CI −3.33 to +3.82) and +16.58 for misses (+11.37 to +22.05). These estimates use 2,000 patient bootstrap samples without test data.</p></html>""",
     encoding="utf-8",
 )

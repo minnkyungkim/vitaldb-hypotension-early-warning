@@ -1,54 +1,66 @@
-# VitalDB 수술 중 저혈압 경보 최종 내부 시험
+# Final internal test of intraoperative hypotension alerts
 
-[분석 계획](FINAL_PROTOCOL.md) · [27개 설정](../reference/metrics.csv) · [신뢰구간](../reference/intervals.csv) · [사건 전환표](../reference/transition.csv)
+[Protocol](FINAL_PROTOCOL.md) · [All 27 model settings](../reference/metrics.csv) · [Confidence intervals](../reference/intervals.csv) · [Event transitions](../reference/transition.csv)
 
-**주 가설을 지지하는 결과를 얻지 못했다.** 수술 중 갱신하는 Adaptive Frailty는 5분 이산시간 생존모형보다 오경보를 113건 줄였지만, 적시 감지는 7건 적고 미탐지는 60건 많았다. 시간당 오경보를 0.5건으로 맞춘 보조 분석에서도 적시율 차이의 신뢰구간은 0을 포함했고 미탐지율은 더 높았다.
+**The test did not support the primary hypothesis.** Adaptive frailty produced 113 fewer false alerts than five-minute discrete-time survival, but detected seven fewer events on time and missed 60 more. With false alerts matched at 0.5 per hour, the interval for timely detection still included zero and the miss rate remained higher.
 
-## 1. 가설과 대상
+## Population and design
 
-초기 연구의 수술 전 정보 추가 질문을 부차 비교로 옮기고, 개발군에서 관찰한 프레일티 갱신의 적시율 개선을 주 가설로 선정했다. 시험 신호 다운로드 전에 내부 계획과 모델 파일 및 임계값의 체크섬을 저장했다. 공개 사전등록은 하지 않았다. 동일 기관의 환자 단위 보류 검증이다.
+The initial question concerned preoperative information. After reviewing development results, I selected the effect of frailty updating on timely detection as the primary comparison. I recorded the internal protocol and checksums for fitted models and thresholds before downloading test signals. There was no public preregistration.
 
-학습 수술 2,072건, 경보 기준 선택 348건, 모형 개발 검증 513건에서 작업을 종료하고 모형을 고정했다. 시험 수술 557건(528명)의 신호 4종을 모두 내려받았다. 유효한 MAP이 없는 35건, 경보 판단 시점이 없는 1건을 제외했다. 521건(492명), 유효 관찰 1,139.58시간, 123,631개 시점을 분석했다. 전체 탐지 사건 중 주 사건은 199건의 수술(186명)에서 발생한 579건이었다. 개발군도 우연히 주 사건이 579건이었으나 수술 및 환자 ID가 겹치지 않는다.
+The analysis used 2,072 operations for training, 348 for threshold selection and 513 for development validation. After freezing the models, I retrieved four signal tracks for all 557 test operations in 528 patients. I excluded 35 operations without usable MAP and one without eligible prediction times. The remaining 521 operations in 492 patients contributed 1,139.58 eligible hours and 123,631 prediction times. There were 579 primary events across 199 operations in 186 patients. Development validation also contained 579 primary events, with no overlap in patients or operations.
 
-MAP 65 mmHg 미만이 60초 지속한 사건을 대상으로 한다. 연속 관찰 시작 600초 이후, 종료 최소 360초 전 발생한 주 사건을 분모로 한다. 경보를 30초 간격으로 판단하고 같은 신호 구간 안에서 5분간 재경보를 억제한다. 다음 사건에 연결된 첫 경보가 120~300초 전이면 적시, 120초 미만이면 지연, 없으면 미탐지다. 5분 내 사건이 없으면 오경보다. 경계 사건도 경보 연결에 포함하므로 경보 PPV와 주 사건 감지율은 분모가 다르다.
+An event required MAP below 65 mmHg for 60 seconds. Primary onsets occurred at least 600 seconds after the start of a continuous segment and at least 360 seconds before its end. Alerts were evaluated every 30 seconds with five-minute suppression after an alert. The first alert linked to an onset was timely at 120–300 seconds before onset and late at less than 120 seconds. No linked alert meant a miss. An alert without a subsequent event within five minutes was false. Linkage included boundary events, so alert precision and primary event detection use different denominators.
 
-## 2. 주 분석
+## Primary analysis
 
-5분 누적위험 기준으로 Adaptive_any의 임계값 0.268098과 DT_any의 0.299788을 개발 단계에서 선정한 정밀도 그대로 사용했다. 주 모형은 기존 생존모형에 절편 보정, 공유 로그정규 프레일티 및 과거 결과에 따른 사후분포 갱신을 추가했다. 수술마다 초기화하고 360초 이상 지난 비중첩 기록만 활용했다.
+The thresholds were approximately 0.268098 for Adaptive_any and 0.299788 for DT_any. Analysis used the [full stored precision](../reference/locked.csv). The adaptive model added intercept calibration, shared lognormal frailty and posterior updates to the standard model. Each operation started with a fresh prior. Only nonoverlapping windows at least 360 seconds old contributed to updates.
 
-|고정 기준|적시|지연|미탐지|적시율|미탐지율|오경보/h|경보 PPV|
+| Fixed policy | Timely | Late | Missed | Timely rate | Miss rate | False alerts/h | Alert PPV |
 |---|---:|---:|---:|---:|---:|---:|---:|
-|Adaptive Frailty|117|257|205|20.21%|35.41%|0.485|43.69%|
-|기존 생존모형|124|310|145|21.42%|25.04%|0.584|42.29%|
+| Adaptive frailty | 117 | 257 | 205 | 20.21% | 35.41% | 0.485 | 43.69% |
+| Standard survival | 124 | 310 | 145 | 21.42% | 25.04% | 0.584 | 42.29% |
 
-주 모형에서 대조군을 뺀 적시율 차이는 −1.21%p(95% 구간 −4.60~+2.00), 미탐지율 차이는 +10.36%p(+5.96~+15.51), 시간당 오경보 차이는 −0.099건(−0.156~−0.046)이었다. 대조군은 목표를 넘겼고 실현된 경보 부담이 달랐다. 사건이 있는 환자를 동일 가중한 적시율은 각각 14.04%와 19.87%였다.
-
-|기존 생존모형 → Adaptive Frailty|적시|지연|미탐지|
-|---|---:|---:|---:|
-|적시|83|11|30|
-|지연|23|227|60|
-|미탐지|11|19|115|
-
-기존 지연 및 미탐지 34건을 새로 적시에 감지했고, 기존 적시 41건을 상실했다. 982회와 1,154회의 경보 중 오경보는 각각 553회와 666회였다.
-
-## 3. 시간당 오경보 0.5건으로 보간한 부 분석
-
-개발군에서의 적시율 차이 +3.28%p가 시험군에서는 +1.86%p(95% 구간 −1.76~+4.53)였다. 미탐지율 차이는 +5.04%p(+0.92~+9.04)였다. 경보 부담을 맞춰도 프레일티가 놓치는 사건이 많았다. 보간 수치는 실제 고정 기준에서 얻은 건수가 아니다.
-
-|5분 누적 경보 또는 비교 규칙|적시율|미탐지율|
+| Adaptive minus standard | Estimate | 95% CI |
 |---|---:|---:|
-|MAP|17.00%|42.56%|
-|로지스틱 회귀|16.41%|44.04%|
-|XGBoost|19.00%|31.43%|
-|Multi-horizon 0.75|17.62%|53.20%|
-|기존 생존모형|18.86%|29.33%|
-|Adaptive Frailty|20.73%|34.37%|
-|수술 전 정보 추가|20.73%|34.54%|
-|시간 보정 TA|21.93%|34.72%|
-|시간가변 TVC|21.24%|34.54%|
+| Timely detection, percentage points | −1.21 | −4.60 to +2.00 |
+| Miss rate, percentage points | +10.36 | +5.96 to +15.51 |
+| False alerts per hour | −0.099 | −0.156 to −0.046 |
 
-TA가 가장 높은 적시율을 보였으나 주 모형 대비 차이는 +1.21%p(−0.45~+4.18)였고, 주 모형을 변경하지 않았다. 수술 전 변수 추가에 따른 적시율 차이는 0.00%p였다. 추가 비교는 탐색적이다.
+The comparator exceeded the target false alert rate, so the two policies imposed different burdens. Giving equal weight to each patient with events yielded timely rates of 14.04% for adaptive frailty and 19.87% for standard survival.
 
-## 4. 검증 범위
+### Where did the alerts change?
 
-환자 단위로 2,000회 짝지은 복원추출을 수행했다. 고정 기준은 그대로 두고 보조 분석에서는 매회 오경보율을 다시 보간했다. 기준 모형과 주 모형의 사건별 선행시간 및 오경보 수를 별도 순방향 스캔으로 검산했다. 신뢰구간은 학습 변동을 포함하지 않는다. 관측 가능성이 확보된 시점으로 제한했고, 치료 개입과 기관 차이를 통제하지 못했다. 임상적 유용성이나 외부 일반화가 입증된 것은 아니다. 이 시험군은 평가에 사용됐으므로 향후 모형 변경을 검증할 때는 별도 독립 자료가 필요하다.
+Rows show the original survival model. Columns show adaptive frailty.
+
+| Original outcome | Timely | Late | Missed |
+|---|---:|---:|---:|
+| Timely | 83 | 11 | 30 |
+| Late | 23 | 227 | 60 |
+| Missed | 11 | 19 | 115 |
+
+Updating brought 34 previously late or missed events into the timely window. Of the 124 previously timely events, 41 became late or missed. Adaptive frailty produced 553 false alerts among 982 alerts, compared with 666 among 1,154 for standard survival.
+
+## Secondary analysis at 0.5 false alerts per hour
+
+The timely detection difference was +3.28 percentage points on development validation and +1.86 on the test set (95% CI −1.76 to +4.53). The test miss rate difference was +5.04 points (+0.92 to +9.04). These rates use interpolation between neighboring operating points.
+
+| Model or rule | Timely rate | Miss rate |
+|---|---:|---:|
+| MAP threshold | 17.00% | 42.56% |
+| Logistic regression | 16.41% | 44.04% |
+| XGBoost | 19.00% | 31.43% |
+| Multi-horizon 0.75 | 17.62% | 53.20% |
+| Standard survival | 18.86% | 29.33% |
+| Adaptive frailty | 20.73% | 34.37% |
+| Adaptive frailty with preoperative data | 20.73% | 34.54% |
+| Time-adjusted frailty | 21.93% | 34.72% |
+| Time-varying coefficient frailty | 21.24% | 34.54% |
+
+The time-adjusted model had the highest point estimate. Its timely rate exceeded adaptive frailty by 1.21 percentage points (95% CI −0.45 to +4.18). Adding preoperative variables to adaptive frailty changed the timely rate by 0.00 points. These comparisons were exploratory. The primary model remained unchanged.
+
+## Validation and limitations
+
+I used 2,000 paired patient bootstrap samples, retaining the fixed cutoffs for the primary comparison and repeating interpolation for each secondary sample. An independent forward scan verified lead times and false alert counts for both primary models. Confidence intervals exclude retraining variability.
+
+The analysis required sufficient observable time. Treatment effects and institutional differences remain uncontrolled. This internal retrospective evaluation cannot establish clinical benefit or external generalizability. Testing future changes requires an independent cohort.
