@@ -47,6 +47,11 @@ case "${1:-}" in
   pilot) pilot ;;
   develop) develop ;;
   holdout) holdout ;;
+  explore)
+    # Optional post hoc analyses. Keep separate from the original holdout workflow.
+    "$py" "$root/exploratory/audit.py"
+    "$py" "$root/exploratory/discounted.py"
+    ;;
   all) pilot; develop; holdout ;;
-  *) echo "Usage: sh run.sh {test|pilot|develop|holdout|all}" >&2; exit 2 ;;
+  *) echo "Usage: sh run.sh {test|pilot|develop|holdout|explore|all}" >&2; exit 2 ;;
 esac

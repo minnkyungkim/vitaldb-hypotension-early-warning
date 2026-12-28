@@ -4,7 +4,7 @@
 
 A retrospective study of discrete-time survival models and adaptive frailty
 
-[Study protocol](docs/FINAL_PROTOCOL.md) · [Full results](docs/RESULTS.md) · [All 27 settings](reference/metrics.csv) · [Confidence intervals](reference/intervals.csv) · [Reproduction](#reproduction)
+[Study protocol](docs/FINAL_PROTOCOL.md) · [Exploratory follow-up](docs/EXPLORATORY.md) · [Full results](docs/RESULTS.md) · [All 27 settings](reference/metrics.csv) · [Confidence intervals](reference/intervals.csv) · [Reproduction](#reproduction)
 
 Two patients with similar blood pressure can have different histories of hypotension during surgery. Does updating each patient's risk as observations accumulate help an alert arrive **2–5 minutes before onset**?
 
@@ -38,6 +38,24 @@ The standard model exceeded the target false alert rate on the test set. To comp
 | Time-varying coefficient frailty | 21.24% | 34.54% |
 
 Compared with standard survival, adaptive frailty changed the timely rate by +1.86 percentage points (95% CI −1.76 to +4.53) and the miss rate by +5.04 points (+0.92 to +9.04). These descriptive estimates did not determine a new alert threshold or change the primary model.
+
+## Exploratory follow-up: missed alerts and discounted adaptive frailty
+
+**This is a post hoc analysis of a previously examined test cohort.** The original misses motivated discounting, so the replay cannot independently validate the new model.
+
+Of 90 events detected by standard survival but missed by adaptive frailty, five had alerts suppressed and 85 never reached the adaptive threshold. At the first standard survival alert, updating reduced the score in 79 of those 85 events relative to the same model with its population prior.
+
+I discounted older verified observations and selected a 30-minute half-life on development data. At a matched burden of 0.5 false alerts/h, the replay yielded the following estimates.
+
+| Model | Timely rate | Miss rate |
+|---|---:|---:|
+| Standard survival | 18.86% | 29.33% |
+| Adaptive frailty | 20.73% | 34.37% |
+| Discounted adaptive frailty (30 min) | 20.90% | 29.88% |
+
+Relative to adaptive frailty, the miss rate fell by 4.49 percentage points (95% CI −7.72 to −1.65). The timely rate changed by +0.17 points (−1.77 to +3.43). At its own fixed threshold, discounting detected 48 of the 85 selected events, including 14 on time, but **exceeded the target at 0.539 false alerts/h**. A new cohort is needed to assess generalization.
+
+[Missed-event audit](exploratory/audit.py) · [Model implementation](exploratory/discounted.py) · [Methods, results and limitations](docs/EXPLORATORY.md) · [Aggregate tables](reference/exploratory/)
 
 ## Research process and contributions
 
@@ -82,7 +100,7 @@ python3.12 -m venv .venv
 sh run.sh test
 ```
 
-With no local data, 31 tests run and 26 integration tests skip. [Aggregate checks](tests/test_reference.py) verify counts, proportions, thresholds, event transitions and paired estimates. Recomputing bootstrap intervals requires local data.
+With no local data, 37 tests run and 26 integration tests skip. [Aggregate checks](tests/test_reference.py) verify counts, proportions, thresholds, event transitions and paired estimates. Recomputing bootstrap intervals requires local data.
 
 ### Rebuild from source data
 
@@ -106,6 +124,10 @@ Alternatively, run `sh run.sh all` once. By default the working directory is `vi
 The [freeze step](src/freeze.py) requires all 27 development thresholds to match the [original settings](reference/locked.csv). The holdout stage checks local file integrity and development prediction parity. Checksums detect changes after the local freeze. The original private model files are excluded.
 
 If a strict check fails, inspect cohort counts, dependency versions and development outputs. Data releases, numerical libraries and hardware can affect reproducibility. Do not tune thresholds on test outcomes. Future model changes require a new independent evaluation cohort.
+
+### Optional exploratory replay
+
+After the holdout stage, run `sh run.sh explore` with the same private working directory. This separate command creates aggregate tables under `results/exploratory/`. See the [reproduction checks](docs/EXPLORATORY.md#reproduction).
 
 ### Compare aggregate results
 
